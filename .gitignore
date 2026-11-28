@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Local runtime & audio workspace files
+.opt_audio_cache/
+output/
+downloads/
+*.mp3
+*.flac
+*.wav
+*.opus
+*.m4a
+*.ogg
+*.webm
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

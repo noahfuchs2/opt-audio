@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>opt-audio Studio · Sony WH-ULT900N Optimizer & 3D Audio</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">◎</div>
+      <div>
+        <h1>opt-audio <span class="badge">Sony WH-ULT900N</span></h1>
+        <p class="subtitle">AutoEq-Kalibrierung · Binaurales 3D Audio · YouTube/MP3-Restauration (100% CPU)</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button id="btnTips" class="btn btn-ghost">🎧 WH-ULT900N Setup-Tipps</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- LEFT COLUMN: Music Library & yt-dlp -->
+    <section class="panel library-panel">
+      <div class="tabs">
+        <button class="tab active" data-tab="local">🎵 Musik auswählen</button>
+        <button class="tab" data-tab="youtube">⬇ YouTube (yt-dlp)</button>
+      </div>
+
+      <!-- Tab: Local / Upload -->
+      <div id="tab-local" class="tab-content active">
+        <div id="dropZone" class="dropzone">
+          <input id="fileInput" type="file" multiple accept=".mp3,.flac,.wav,.m4a,.aac,.opus,.ogg,.webm,.aiff,.wma" hidden />
+          <div class="dropzone-icon">⬆</div>
+          <div class="dropzone-title">MP3 / Musik-Dateien hier ablegen</div>
+          <div class="dropzone-sub">oder <button id="btnPickFiles" class="link-btn" type="button">Dateien vom Computer wählen</button></div>
+          <div class="dropzone-formats">MP3 · FLAC · M4A · OPUS · WAV · OGG · WEBM</div>
+        </div>
+
+        <div class="folder-box">
+          <label class="field-label" for="folderPath">Oder lokalen Musik-Ordner direkt scannen</label>
+          <div class="input-row">
+            <input id="folderPath" type="text" placeholder="/home/user/Musik oder C:\Users\...\Music" />
+            <button id="btnBrowseSource" class="btn btn-secondary" type="button" title="Ordner durchsuchen">📂</button>
+            <button id="btnScanFolder" class="btn btn-primary" type="button">Scannen</button>
+          </div>
+          <label class="checkbox-inline">
+            <input id="chkRecursive" type="checkbox" />
+            <span>Unterordner mit einbeziehen</span>
+          </label>
+        </div>
+
+        <div class="tracklist-header">
+          <div class="tracklist-title">
+            <span id="trackCount">0 Tracks</span>
+            <span class="muted">· <span id="selectedCount">0</span> gewählt</span>
+          </div>
+          <div class="tracklist-actions">
+            <button id="btnSelectAll" class="btn btn-xs btn-ghost" type="button">Alle</button>
+            <button id="btnSelectNone" class="btn btn-xs btn-ghost" type="button">Keine</button>
+            <button id="btnClearTracks" class="btn btn-xs btn-ghost danger" type="button">Leeren</button>
+          </div>
+        </div>
+
+        <div id="trackList" class="track-list">
+          <div class="empty-state">Noch keine Musik geladen. Ziehe MP3s rein oder wähle einen Ordner.</div>
+        </div>
+      </div>
+
+      <!-- Tab: YouTube Downloader -->
+      <div id="tab-youtube" class="tab-content">
+        <div class="info-callout">
+          <strong>Kein MP3-Qualitätsverlust mehr!</strong><br />
+          Normalerweise wandelt <code>yt-dlp -x --audio-format mp3</code> YouTubes natives Opus/AAC
+          verlustbehaftet in MP3 um. Hier laden wir direkt den besten nativen Stream (Opus/M4A) + Cover
+          und optimieren ihn verlustfrei weiter.
+        </div>
+
+        <div class="form-group">
+          <label class="field-label" for="ytUrl">YouTube / YouTube Music URL (Song oder Playlist)</label>
+          <input id="ytUrl" type="url" placeholder="https://www.youtube.com/watch?v=... oder Playlist-Link" />
+        </div>
+
+        <div class="form-group">
+          <label class="field-label" for="ytOutDir">Zielordner (optional, leer = Cache)</label>
+          <div class="input-row">
+            <input id="ytOutDir" type="text" placeholder="Standard-Download-Ordner" />
+            <button id="btnBrowseYt" class="btn btn-secondary" type="button">📂</button>
+          </div>
+        </div>
+
+        <label class="checkbox-inline">
+          <input id="ytAutoOptimize" type="checkbox" checked />
+          <span>Direkt mit aktuellen Klang-Einstellungen optimieren</span>
+        </label>
+        <label class="checkbox-inline">
+          <input id="ytKeepOriginal" type="checkbox" checked />
+          <span>Original-Stream zusätzlich behalten</span>
+        </label>
+
+        <button id="btnStartYoutube" class="btn btn-primary btn-block" type="button">
+          ⬇ Mit yt-dlp laden & optimieren
+        </button>
+
+        <div id="ytStatusBox" class="job-box hidden"></div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: DSP Studio, Live Preview & Batch Export -->
+    <section class="studio-column">
+      <!-- Presets -->
+      <div class="panel">
+        <div class="section-head">
+          <h2>1. Klang-Preset wählen</h2>
+          <span class="muted">Ein Klick für optimale Sony WH-ULT900N Einstellungen</span>
+        </div>
+        <div id="presetGrid" class="preset-grid"></div>
+      </div>
+
+      <!-- Interactive EQ Graph + A/B Preview -->
+      <div class="panel">
+        <div class="section-head">
+          <h2>2. Frequenzgang & Live A/B-Vergleich</h2>
+          <div class="chart-legend">
+            <span class="legend-item"><i class="dot dot-eq"></i>EQ-Kurve (WH-ULT900N)</span>
+            <span class="legend-item"><i class="dot dot-before"></i>Original-Spektrum</span>
+            <span class="legend-item"><i class="dot dot-after"></i>Optimiert-Spektrum</span>
+          </div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="eqCanvas" width="840" height="220"></canvas>
+          <div id="eqMetaBadge" class="canvas-badge">Preamp: 0.0 dB</div>
+        </div>
+
+        <!-- A/B Preview Deck -->
+        <div class="ab-deck">
+          <div class="ab-controls-top">
+            <div class="ab-track-label">
+              <span class="muted">A/B Vorschau-Track:</span>
+              <strong id="previewTrackName">Kein Track gewählt</strong>
+            </div>
+            <div class="ab-options">
+              <label class="mini-field">
+                Start:
+                <select id="previewStart">
+                  <option value="0">0:00</option>
+                  <option value="30" selected>0:30</option>
+                  <option value="60">1:00</option>
+                  <option value="90">1:30</option>
+                </select>
+              </label>
+              <label class="checkbox-inline compact" title="Gleiche Lautstärke verhindert den 'Lauter = Besser'-Täuschungseffekt">
+                <input id="chkLoudnessMatch" type="checkbox" checked />
+                <span>Lautstärke angleichen</span>
+              </label>
+              <button id="btnRenderPreview" class="btn btn-primary" type="button">▶ A/B Vorschau rendern</button>
+            </div>
+          </div>
+
+          <div id="abPlayer" class="ab-player disabled">
+            <div class="ab-switch-group">
+              <button id="btnPlayPause" class="btn btn-play" type="button" disabled>▶</button>
+              <div class="ab-toggle">
+                <button id="btnModeA" class="ab-btn" type="button" disabled>A · Original</button>
+                <button id="btnModeB" class="ab-btn active" type="button" disabled>B · Optimiert</button>
+              </div>
+              <div class="ab-timeline">
+                <input id="abSeek" type="range" min="0" max="100" value="0" step="0.1" disabled />
+                <div class="ab-time"><span id="abCurrent">0:00</span> / <span id="abDuration">0:00</span></div>
+              </div>
+            </div>
+            <div id="abMetrics" class="metrics-grid hidden"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fine-Tuning Studio Controls -->
+      <div class="panel">
+        <div class="section-head">
+          <h2>3. Feintuning (EQ · 3D Audio · Restauration)</h2>
+        </div>
+
+        <div class="controls-grid">
+          <!-- Card 1: Sony WH-ULT900N Calibration -->
+          <div class="control-card">
+            <h3>🎧 Sony WH-ULT900N Kalibrierung</h3>
+            <div class="form-group">
+              <label class="field-label" for="eqProfile">AutoEq / Mess-Profil</label>
+              <select id="eqProfile"></select>
+              <p id="eqProfileDesc" class="help-text"></p>
+            </div>
+
+            <div class="slider-row">
+              <label>Korrektur-Stärke <span id="valEqStrength">80%</span></label>
+              <input id="eqStrength" type="range" min="0" max="1.2" step="0.05" value="0.8" />
+            </div>
+            <div class="slider-row">
+              <label>Sub-Bass (48 Hz) <span id="valSubBass">+0.0 dB</span></label>
+              <input id="subBassDb" type="range" min="-6" max="6" step="0.5" value="0" />
+            </div>
+            <div class="slider-row">
+              <label>Bass-Wärme (115 Hz) <span id="valBassWarmth">+0.0 dB</span></label>
+              <input id="bassWarmthDb" type="range" min="-6" max="6" step="0.5" value="0" />
+            </div>
+            <div class="slider-row">
+              <label>Stimmen-Klarheit (2,8 kHz) <span id="valVocal">+0.5 dB</span></label>
+              <input id="vocalClarityDb" type="range" min="-6" max="6" step="0.5" value="0.5" />
+            </div>
+            <div class="slider-row">
+              <label>Höhen & Luftigkeit (10 kHz) <span id="valTreble">+0.5 dB</span></label>
+              <input id="trebleAirDb" type="range" min="-6" max="6" step="0.5" value="0.5" />
+            </div>
+          </div>
+
+          <!-- Card 2: 3D Binaural Audio -->
+          <div class="control-card">
+            <h3>🌐 3D Binaural Audio (Kopfhörer-Bühne)</h3>
+            <div class="form-group">
+              <label class="field-label" for="spatialMode">3D-Raumklang Modus</label>
+              <select id="spatialMode">
+                <option value="off">Aus (Original Stereo)</option>
+                <option value="studio">Studio Monitor (dezent, präzise)</option>
+                <option value="concert_3d" selected>Concert 3D (natürliche 3D-Bühne)</option>
+                <option value="cinema_3d">Cinema 3D (weit & immersiv)</option>
+                <option value="custom">Benutzerdefiniert</option>
+              </select>
+            </div>
+
+            <div class="slider-row">
+              <label>3D-Raumtiefe (Erstreflexionen) <span id="valSpatialDepth">38%</span></label>
+              <input id="spatialDepth" type="range" min="0" max="1" step="0.02" value="0.38" />
+            </div>
+            <div class="slider-row">
+              <label>Stereo-Bühne Breite <span id="valStereoWidth">118%</span></label>
+              <input id="stereoWidth" type="range" min="0.7" max="1.6" step="0.02" value="1.18" />
+            </div>
+            <div class="slider-row">
+              <label>HRTF Crossfeed (Out-of-Head) <span id="valCrossfeed">22%</span></label>
+              <input id="crossfeed" type="range" min="0" max="0.65" step="0.02" value="0.22" />
+            </div>
+            <div class="slider-row">
+              <label>Tiefbass zentrieren bis <span id="valBassMono">120 Hz</span></label>
+              <input id="bassMonoHz" type="range" min="0" max="200" step="10" value="120" />
+            </div>
+          </div>
+
+          <!-- Card 3: Restoration & Mastering -->
+          <div class="control-card">
+            <h3>✨ MP3/YouTube-Restauration & Mastering</h3>
+            <label class="checkbox-inline">
+              <input id="declipEnabled" type="checkbox" checked />
+              <span>De-Clipping (übersteuerte Peaks glätten)</span>
+            </label>
+            <label class="checkbox-inline">
+              <input id="subsonicCleanup" type="checkbox" checked />
+              <span>Subsonic-Filter (&lt;20 Hz & DC entfernen)</span>
+            </label>
+            <label class="checkbox-inline">
+              <input id="normalizeLoudness" type="checkbox" checked />
+              <span>EBU R128 Lautheits-Normalisierung</span>
+            </label>
+
+            <div class="slider-row">
+              <label>Air-Exciter (MP3-Höhen auffrischen) <span id="valAirExciter">28%</span></label>
+              <input id="airExciter" type="range" min="0" max="1" step="0.02" value="0.28" />
+            </div>
+            <div class="slider-row">
+              <label>Ziel-Lautheit (LUFS) <span id="valTargetLufs">-14.0 LUFS</span></label>
+              <input id="targetLufs" type="range" min="-20" max="-9" step="0.5" value="-14" />
+            </div>
+            <div class="slider-row">
+              <label>True-Peak Limit <span id="valTruePeak">-1.0 dBTP</span></label>
+              <input id="truePeakDb" type="range" min="-2.5" max="-0.2" step="0.1" value="-1.0" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Export & Batch Optimization -->
+      <div class="panel">
+        <div class="section-head">
+          <h2>4. Export & Stapel-Optimierung</h2>
+        </div>
+
+        <div class="export-grid">
+          <div class="form-group">
+            <label class="field-label" for="outputFormat">Ausgabeformat</label>
+            <select id="outputFormat">
+              <option value="flac" selected>FLAC (Verlustfrei 24-bit · Empfohlen für LDAC)</option>
+              <option value="opus">Opus (Klein & transparent · Top für Smartphone)</option>
+              <option value="m4a">M4A / AAC (Hohe Kompatibilität)</option>
+              <option value="mp3">MP3 (LAME CBR · Universell)</option>
+              <option value="wav">WAV (Unkomprimiert 24-bit)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="outputBitrate">Bitrate (für Opus/M4A/MP3)</label>
+            <select id="outputBitrate">
+              <option value="192">192 kbps</option>
+              <option value="256" selected>256 kbps (Transparent)</option>
+              <option value="320">320 kbps (Max)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="outputDir">Lokaler Ausgabe-Ordner (leer = Browser-Download / ZIP)</label>
+            <div class="input-row">
+              <input id="outputDir" type="text" placeholder="Leer lassen für direkten Download oder Pfad wählen" />
+              <button id="btnBrowseOutput" class="btn btn-secondary" type="button">📂</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="export-actions">
+          <button id="btnOptimizeBatch" class="btn btn-primary btn-lg" type="button">
+            ⚡ Ausgewählte Tracks optimieren
+          </button>
+        </div>
+
+        <div id="batchJobBox" class="job-box hidden"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Folder Browser Modal -->
+  <div id="folderModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>📂 Ordner auf deinem Computer wählen</h3>
+        <button id="btnCloseFolderModal" class="btn btn-xs btn-ghost" type="button">✕</button>
+      </div>
+      <div class="modal-path-bar">
+        <button id="btnFolderUp" class="btn btn-xs btn-secondary" type="button">⬆ Hoch</button>
+        <code id="modalCurrentPath">~</code>
+        <span id="modalAudioCount" class="badge-soft">0 Audio</span>
+      </div>
+      <div id="modalDirList" class="dir-list"></div>
+      <div class="modal-foot">
+        <button id="btnCancelFolder" class="btn btn-ghost" type="button">Abbrechen</button>
+        <button id="btnConfirmFolder" class="btn btn-primary" type="button">Diesen Ordner verwenden</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sony WH-ULT900N Tips Modal -->
+  <div id="tipsModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>🎧 Optimales Setup für Sony WH-ULT900N (ULT WEAR)</h3>
+        <button id="btnCloseTips" class="btn btn-xs btn-ghost" type="button">✕</button>
+      </div>
+      <div class="tips-body">
+        <ul>
+          <li><strong>ULT-Taste am Kopfhörer:</strong> Auf <strong>AUS (Neutral)</strong> stellen! Die AutoEq-Profile (oratory1990 / Kuulokenurkka / Rtings) sind exakt für ULT=AUS gemessen. Wenn du mehr Bass willst, dreh lieber sauber den <em>Sub-Bass</em>-Regler hoch.</li>
+          <li><strong>Sony Sound Connect App – EQ:</strong> In der App den EQ auf <strong>AUS / Flat</strong> stellen, damit nicht doppelt korrigiert wird.</li>
+          <li><strong>Bluetooth-Codec (LDAC):</strong> Unter Android/Linux unbedingt <strong>LDAC (Priorität auf Klangqualität)</strong> aktivieren – besonders in Kombination mit <strong>FLAC</strong> oder <strong>Opus 256k</strong> ein riesiger Unterschied gegenüber SBC.</li>
+          <li><strong>DSEE in der Sony App:</strong> Wenn du hier den <em>Air-Exciter</em> nutzt und als FLAC/Opus speicherst, kannst du DSEE in der Sony App ausschalten (spart auch Akku!).</li>
+          <li><strong>Tipp für zukünftige YouTube-Downloads:</strong> Nutze den <em>YouTube (yt-dlp)</em>-Tab statt <code>--audio-format mp3</code>, um doppelte verlustbehaftete Kompression zu vermeiden.</li>
+        </ul>
+      </div>
+      <div class="modal-foot">
+        <button id="btnOkTips" class="btn btn-primary" type="button">Verstanden</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
